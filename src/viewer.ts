@@ -18,6 +18,7 @@ export class Viewer {
   opts: ViewOpts = { frame: true, heat: true, iml: false, xray: false, guides: true };
   guides = new THREE.Group();
   private raf = 0;
+  active = true;   // paused while the Simulate page is shown, so the CFD gets the GPU
 
   constructor(private host: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -37,7 +38,7 @@ export class Viewer {
     this.scene.add(this.sections, this.spots, this.guides);
     new ResizeObserver(() => this.resize()).observe(host);
     this.resize();
-    const loop = () => { this.raf = requestAnimationFrame(loop); this.controls.update(); this.renderer.render(this.scene, this.camera); };
+    const loop = () => { this.raf = requestAnimationFrame(loop); if (!this.active) return; this.controls.update(); this.renderer.render(this.scene, this.camera); };
     loop();
   }
 

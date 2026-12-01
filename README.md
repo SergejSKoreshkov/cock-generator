@@ -19,10 +19,16 @@ Sponsored by [Company Registry AI](https://companyregistry.ai/).
 
 Coordinates are those of the frame: +Z forward, Y up from the ground, X lateral, in millimetres. The default frame is `04.00.0.9004.5_Frame_ASS_9_11_2026`, embedded in `src/frame_data.ts` and cropped to the nose zone. Use **Import Frame STL** to load another frame version. It is aligned automatically on the 200 × 100 × 200 mm IA block.
 
-## Wind tunnel (experimental)
+## Simulate page: wind tunnel and optimiser (experimental)
 
-The **Tunnel** tab runs a lattice-Boltzmann wind tunnel on the GPU via WebGPU: D3Q19, regularised collision with Smagorinsky LES (Cs 0.3), half-model on a symmetry plane, moving ground, an open far field, a pressure outlet with a sponge, and momentum-exchange forces on the nose. A 1 m generic body behind the hoop stands in for the rest of the car.
+The **Simulate** page runs a lattice-Boltzmann wind tunnel on the GPU via WebGPU: D3Q19, regularised collision with Smagorinsky LES (Cs 0.3), half-model on a symmetry plane, moving ground, an open far field, a pressure outlet with a sponge, and momentum-exchange forces on the nose. A 1 m generic body behind the hoop stands in for the rest of the car.
 
+- **Optimiser:** pick variables and ranges, a goal (lowest drag, most downforce, or drag with a downforce credit) and a run budget.
+  - **Start set:** spread-out shapes (Latin hypercube).
+  - **Search:** Bayesian optimisation. A Gaussian process (Matérn 5/2, one length scale per variable, noise term) is refitted after every simulation, and the next shape is the one with the highest expected improvement.
+  - **Geometry checks** (clearance, R ≥ 38) are applied before any shape is simulated.
+  - **Model insight:** the page shows variable influence, the prediction for the next shape and the model's current guess for the optimum.
+  - **Continue +10** extends the search; **Apply Best to Design** writes the winner back.
 - **Use it for ranking against a baseline**, not for absolute drag. The walls are plain bounce-back without a wall model.
 - **Noise Test:** reruns the shape shifted by half a cell; deltas below 2× that noise are meaningless.
 - **Ahmed Check:** 25° vs 35° Ahmed body against Ahmed et al. (1984), Cd 0.285 / 0.257.

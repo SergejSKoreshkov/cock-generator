@@ -7,7 +7,7 @@ import { fitAll, fitSection, signedDist, Spot, validate, Validation } from './va
 import { paramsJson, stepFile, stlBinary } from './export';
 import { makeZip } from './zip';
 import { vbaMacro } from './vba';
-import { initTunnel } from './cfd/tunnelui';
+import { initSim } from './cfd/simpage';
 import { Viewer } from './viewer';
 import { Axis, closest, Seg, sliceGrid, sliceMeshAxis } from './slice';
 import type { V3 } from './geom';
@@ -208,15 +208,15 @@ document.addEventListener('click', (e) => {
 });
 
 // ---------- results tabs ----------
-function showTab(id: 'checks' | 'spots' | 'tunnel' | 'export') {
-  for (const k of ['checks', 'spots', 'tunnel', 'export']) {
+function showTab(id: 'checks' | 'spots' | 'export') {
+  for (const k of ['checks', 'spots', 'export']) {
     $(`t-${k}`).setAttribute('aria-selected', String(k === id));
     $(`p-${k}`).hidden = k !== id;
   }
 }
-for (const k of ['checks', 'spots', 'tunnel', 'export'] as const) $(`t-${k}`).addEventListener('click', () => showTab(k));
+for (const k of ['checks', 'spots', 'export'] as const) $(`t-${k}`).addEventListener('click', () => showTab(k));
 $('t-checks').parentElement!.addEventListener('keydown', (e) => {
-  const order = ['checks', 'spots', 'tunnel', 'export'] as const;
+  const order = ['checks', 'spots', 'export'] as const;
   const cur = order.findIndex((k) => $(`t-${k}`).getAttribute('aria-selected') === 'true');
   if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
   const nx = order[(cur + (e.key === 'ArrowRight' ? 1 : order.length - 1)) % order.length];
@@ -441,12 +441,13 @@ $('copyjson').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(paramsJson(P, frame.name)); toast('Parameters copied'); } catch { toast('Clipboard not available'); }
 });
 
-// ---------- wind tunnel ----------
-initTunnel({
+// ---------- simulate page ----------
+const sim = initSim({
   getModel: () => model,
   getParams: () => P,
+  setParams: (p) => { pushUndo(); P = { ...p }; syncInputs(); rebuild(); },
   checksPass: (p) => {
-    const m = buildModel(p), v = validate(m, p, slices);
+    const m = buildModel(p), v = validate(m, p, slices, false, false);
     return v.intersections === 0 && (!v.radiusMin || v.radiusMin.r >= p.Nose_Min_R_OML);
   },
   toast: (m) => toast(m),
@@ -454,6 +455,17 @@ initTunnel({
   stepFile: (m) => stepFile(m),
   paramsJson: (p) => paramsJson(p, frame.name),
 });
+function showPage(pg: 'design' | 'simulate') {
+  $('page-design').hidden = pg !== 'design';
+  $('page-sim').hidden = pg !== 'simulate';
+  document.querySelectorAll<HTMLButtonElement>('[data-page]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.page === pg)));
+  viewer.active = pg === 'design';
+  if (pg === 'simulate') sim.onShow(); else viewer.resize();
+  try { history.replaceState(null, '', pg === 'simulate' ? '#simulate' : '#design'); } catch { /* sandboxed */ }
+}
+document.querySelectorAll<HTMLButtonElement>('[data-page]').forEach((b) => b.addEventListener('click', () => showPage(b.dataset.page as 'design' | 'simulate')));
+window.addEventListener('hashchange', () => showPage(location.hash.startsWith('#simulate') ? 'simulate' : 'design'));
+if (location.hash.startsWith('#simulate')) showPage('simulate');
 
 // ---------- toast ----------
 let tt = 0;

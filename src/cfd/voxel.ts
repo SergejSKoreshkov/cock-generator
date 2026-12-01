@@ -17,7 +17,7 @@ export const RESOLUTIONS: Record<string, { dx: number; label: string }> = {
   quick: { dx: 0.025, label: 'Quick (25 mm)' },
   standard: { dx: 0.016, label: 'Standard (16 mm)' },
   fine: { dx: 0.012, label: 'Fine (12 mm)' },
-  test: { dx: 0.09, label: 'Test (90 mm)' },
+  test: { dx: 0.15, label: 'Test (150 mm)' },
 };
 export type ResKey = string;
 

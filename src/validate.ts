@@ -33,7 +33,7 @@ export type Validation = {
   floorDev: number;   // max |y - Floor_Y| on the flat floor piece
 };
 
-export function validate(model: Model, p: Params, sl: Slices, quick = false): Validation {
+export function validate(model: Model, p: Params, sl: Slices, quick = false, withHeat = true): Validation {
   let frameMin: Spot | null = null, iaMin: Spot | null = null, intersections = 0;
   const perSlice: Spot[] = [];
   const zEnd = model.z1 + model.L;
@@ -90,8 +90,8 @@ export function validate(model: Model, p: Params, sl: Slices, quick = false): Va
   // (covered by the discrete check above on the last rows)
 
   // heat map per IML vertex
-  const heat = new Float32Array(rows * M).fill(NaN);
-  for (let r = 0; r < rows; r++) for (let j = 0; j < M; j++) {
+  const heat = new Float32Array(withHeat ? rows * M : 0).fill(NaN);
+  if (withHeat) for (let r = 0; r < rows; r++) for (let j = 0; j < M; j++) {
     const P = iml[r][j];
     const k = Math.round((P[2] - sl.z0) / sl.dz);
     if (k < 0 || k >= sl.n || P[2] < model.zcutMax - 1) continue;
