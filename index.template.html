@@ -107,7 +107,7 @@ h1,h2{margin:0;text-wrap:balance}
 .insp{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:14px;padding:10px 12px;border-top:1px solid var(--rule);min-height:0}
 #inspc{width:100%;height:100%;min-height:0;display:block;background:#FCFBF8;border:1px solid var(--rule);border-radius:10px}
 .ictl{display:flex;flex-direction:column;gap:6px;min-height:0}
-.ictl h2{font-size:15px}
+.ictl h2{font-size:15px}.ihead2{display:flex;align-items:center;justify-content:space-between;gap:8px}.ihead2 .seg button{min-height:30px;padding:0 12px;font-size:13px}
 #zv{font:600 26px 'Barlow Semi Condensed',Barlow,sans-serif;font-variant-numeric:tabular-nums;line-height:1}
 #zinfo{font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums}
 input[type=range]{width:100%;accent-color:var(--navy);min-height:28px;margin:0}
@@ -204,11 +204,11 @@ input[type=range]{width:100%;accent-color:var(--navy);min-height:28px;margin:0}
       </div>
     </div>
     <div class="insp" id="insp">
-      <canvas id="inspc" aria-label="Cross-section at the inspected Z: inner surface outline, frame tubes and impact attenuator"></canvas>
+      <canvas id="inspc" aria-label="Section through the nose at the inspected plane: inner and outer surface, frame tubes and impact attenuator"></canvas>
       <div class="ictl">
-        <h2>Section Inspector</h2>
+        <div class="ihead2"><h2>Section Inspector</h2><span class="seg" role="group" aria-label="Slice axis"><button data-axis="z" aria-pressed="true" title="Cross-section">Z</button><button data-axis="x" aria-pressed="false" title="Side profile">X</button><button data-axis="y" aria-pressed="false" title="Plan">Y</button></span></div>
         <div id="zv">Z –</div>
-        <label class="muted" for="zs">Position along the car</label>
+        <label class="muted" for="zs" id="zslabel">Position along the car</label>
         <input type="range" id="zs" name="z" step="1">
         <div id="zinfo"></div>
         <div class="chips" id="bhjump"></div>

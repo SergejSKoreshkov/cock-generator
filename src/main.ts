@@ -8,6 +8,8 @@ import { paramsJson, stepFile, stlBinary } from './export';
 import { makeZip } from './zip';
 import { vbaMacro } from './vba';
 import { Viewer } from './viewer';
+import { Axis, closest, Seg, sliceGrid, sliceMeshAxis } from './slice';
+import type { V3 } from './geom';
 
 declare global { interface Window { claude?: { use: (n: string) => Promise<any> } } }
 
@@ -25,6 +27,8 @@ let model: Model = buildModel(P);
 let val: Validation | null = null;
 let curBh: BhId = 'BH1';
 let inspZ = P.BH3_Z;
+let inspAxis: 'z' | Axis = 'z';
+let inspX = 0, inspY = 280;
 
 const viewer = new Viewer($('viewport'));
 viewer.setFrame(frame);
@@ -196,7 +200,10 @@ function renderValidation() {
 }
 document.addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest('[data-z]') as HTMLElement | null;
-  if (b && b.dataset.z) { inspZ = +b.dataset.z; updateInspector(); $('insp').scrollIntoView({ block: 'nearest' }); }
+  if (b && b.dataset.z) {
+    inspZ = +b.dataset.z;
+    if (inspAxis !== 'z') { inspAxis = 'z'; document.querySelectorAll<HTMLButtonElement>('[data-axis]').forEach((o) => o.setAttribute('aria-pressed', String(o.dataset.axis === 'z'))); }
+    updateInspector(); $('insp').scrollIntoView({ block: 'nearest' }); }
 });
 
 // ---------- results tabs ----------
@@ -217,23 +224,29 @@ $('t-checks').parentElement!.addEventListener('keydown', (e) => {
 
 // ---------- section inspector (2D) ----------
 const cv = $('inspc') as HTMLCanvasElement;
-function updateInspector() {
+function canvasCtx() {
+  const W = cv.clientWidth || 300, H = cv.clientHeight || 260, dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext('2d')!;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, W, H);
+  return { g, W, H };
+}
+function updateInspector() { if (inspAxis === 'z') drawZ(); else drawXY(inspAxis); }
+
+function drawZ() {
   const zMin = Math.ceil(model.zcutMax), zMax = Math.floor(model.z1 + model.L);
   const sl = $('zs') as HTMLInputElement;
   sl.min = String(zMin); sl.max = String(zMax);
   inspZ = Math.min(zMax, Math.max(zMin, inspZ));
   sl.value = String(inspZ);
   $('zv').textContent = `Z ${fmt(inspZ, 0)}`;
+  $('zslabel').textContent = 'Position along the car';
   $('bhjump').innerHTML = model.sections.map((s) => `<button class="chip" data-z="${s.z}">${s.id} <span class="num">${fmt(s.z, 0)}</span></button>`).join('') + `<button class="chip" data-z="${zMax - 2}">Tip</button>`;
   const half = model.sectionAtZ(inspZ);
   const poly = half ? fullPolygon(half) : null;
   viewer.showZ(poly as [number, number][] | null, inspZ);
-  // draw
-  const W = cv.clientWidth || 300, H = cv.clientHeight || 260, dpr = Math.min(2, window.devicePixelRatio || 1);
-  cv.width = W * dpr; cv.height = H * dpr;
-  const g = cv.getContext('2d')!;
-  g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  g.clearRect(0, 0, W, H);
+  const { g, W, H } = canvasCtx();
   const k = Math.round((inspZ - slices.z0) / slices.dz);
   const fpts = k >= 0 && k < slices.n ? slices.pts[k] : new Float32Array();
   const ia = iaPoints(P, inspZ);
@@ -242,11 +255,11 @@ function updateInspector() {
   const s = Math.min((W - 20) / (x1 - x0), (H - 20) / (y1 - y0));
   const ox = W / 2, oy = H / 2 + ((y0 + y1) / 2) * s;
   const X = (x: number) => ox + x * s, Y = (y: number) => oy - y * s;
-  g.strokeStyle = '#B9C3CD'; g.lineWidth = 1; g.setLineDash([3, 4]);
+  g.strokeStyle = '#CFC9BE'; g.lineWidth = 1; g.setLineDash([3, 4]);
   g.beginPath(); g.moveTo(X(0), 0); g.lineTo(X(0), H); g.stroke(); g.setLineDash([]);
   if (poly) {
     g.beginPath(); poly.forEach((q, i) => (i ? g.lineTo(X(q[0]), Y(q[1])) : g.moveTo(X(q[0]), Y(q[1])))); g.closePath();
-    g.fillStyle = 'rgba(74,82,91,0.10)'; g.fill(); g.strokeStyle = '#15202B'; g.lineWidth = 2; g.stroke();
+    g.fillStyle = 'rgba(74,82,91,0.10)'; g.fill(); g.strokeStyle = '#2C3345'; g.lineWidth = 2; g.stroke();
   }
   let dmin = Infinity, at: V2 | null = null;
   const dot = (x: number, y: number, col: string) => { g.fillStyle = col; g.fillRect(X(x) - 1.5, Y(y) - 1.5, 3, 3); g.fillRect(X(-x) - 1.5, Y(y) - 1.5, 3, 3); };
@@ -258,12 +271,94 @@ function updateInspector() {
     dot(ia[i], ia[i + 1], '#B7791F');
     if (poly) { const d = signedDist(ia[i], ia[i + 1], poly); if (d < dmin) { dmin = d; at = [ia[i], ia[i + 1]]; } }
   }
-  if (at) { g.strokeStyle = dmin < P.Clearance_Min ? '#C8102E' : '#1E7F4F'; g.lineWidth = 2; g.beginPath(); g.arc(X(at[0]), Y(at[1]), 9, 0, Math.PI * 2); g.stroke(); }
+  if (at) { g.strokeStyle = dmin < P.Clearance_Min ? '#C21A32' : '#1E7F4F'; g.lineWidth = 2; g.beginPath(); g.arc(X(at[0]), Y(at[1]), 9, 0, Math.PI * 2); g.stroke(); }
   $('zinfo').textContent = poly
     ? `${Number.isFinite(dmin) ? `Clearance ${fmt(dmin)} mm` : 'No frame here'}. Inner width ${fmt(2 * Math.max(...poly.map((q) => q[0])), 0)} mm, height ${fmt(Math.max(...poly.map((q) => q[1])) - Math.min(...poly.map((q) => q[1])), 0)} mm.`
     : 'Outside the nose.';
 }
-$('zs').addEventListener('input', (e) => { inspZ = +(e.target as HTMLInputElement).value; updateInspector(); });
+
+function drawXY(axis: Axis) {
+  // extents of the IML in X and Y
+  let wMax = 0, yLo = Infinity, yHi = -Infinity;
+  for (const r of model.iml) for (const q of r) { wMax = Math.max(wMax, q[0]); yLo = Math.min(yLo, q[1]); yHi = Math.max(yHi, q[1]); }
+  const sl = $('zs') as HTMLInputElement;
+  const lo = axis === 'x' ? 0 : Math.ceil(yLo + 1), hi = axis === 'x' ? Math.floor(wMax - 1) : Math.floor(yHi - 1);
+  sl.min = String(lo); sl.max = String(hi);
+  let k = axis === 'x' ? inspX : inspY;
+  k = Math.min(hi, Math.max(lo, k));
+  if (axis === 'x') inspX = k; else inspY = k;
+  sl.value = String(k);
+  $('zv').textContent = axis === 'x' ? `X ±${fmt(k, 0)}` : `Y ${fmt(k, 0)}`;
+  $('zslabel').textContent = axis === 'x' ? 'Offset from the centreline (side profile)' : 'Height above ground (plan view)';
+  const chip = (v: number, label: string) => `<button class="chip" data-k="${v}">${label}</button>`;
+  $('bhjump').innerHTML = axis === 'x'
+    ? chip(0, 'Centreline') + chip(Math.round(model.tipHW), 'Tip edge') + chip(Math.round(P.IA_Width / 2), 'IA side') + chip(Math.round(wMax * 0.85), 'Side wall')
+    : chip(Math.round(P.Floor_Y + 10), 'Floor') + chip(Math.round(P.IA_Y_Bottom + P.IA_Height / 2), 'IA centre') + chip(Math.round(model.tipY), 'Tip line') + chip(Math.round(yHi - 15), 'Top');
+  // slices
+  const seg3: V3[] = [];
+  const iml = sliceGrid(model.iml, axis, k, seg3);
+  const oml = sliceGrid(model.oml, axis, k);
+  const fr = sliceMeshAxis(frame, axis, k).filter((s) => Math.max(s[0], s[2]) > model.zcutMax - 60);
+  viewer.showSegs(seg3);
+  // IA rectangle in this plane
+  const iaIn = axis === 'x' ? Math.abs(k) <= P.IA_Width / 2 : k >= P.IA_Y_Bottom && k <= P.IA_Y_Bottom + P.IA_Height;
+  const iaSeg: Seg[] = [];
+  if (iaIn) {
+    const z0 = P.IA_Front_Z - P.IA_Length, z1 = P.IA_Front_Z;
+    const [v0, v1] = axis === 'x' ? [P.IA_Y_Bottom, P.IA_Y_Bottom + P.IA_Height] : [-P.IA_Width / 2, P.IA_Width / 2];
+    iaSeg.push([z0, v0, z1, v0], [z1, v0, z1, v1], [z1, v1, z0, v1], [z0, v1, z0, v0]);
+  }
+  // view box: Z horizontal (nose to the right), v vertical
+  const { g, W, H } = canvasCtx();
+  const u0 = model.zcutMax - 40, u1 = model.zTipOml + 40;
+  const [v0, v1] = axis === 'x' ? [Math.min(0, yLo - 30), yHi + 40] : [-wMax - 30, wMax + 30];
+  const s = Math.min((W - 20) / (u1 - u0), (H - 20) / (v1 - v0));
+  const ox = (W - (u1 - u0) * s) / 2, oy = (H + (v1 - v0) * s) / 2;
+  const U = (u: number) => ox + (u - u0) * s, V = (v: number) => oy - (v - v0) * s;
+  // ground / centreline, bulkhead stations
+  g.lineWidth = 1; g.strokeStyle = '#CFC9BE'; g.setLineDash([3, 4]);
+  g.beginPath();
+  if (axis === 'x') { g.moveTo(0, V(0)); g.lineTo(W, V(0)); } else { g.moveTo(0, V(0)); g.lineTo(W, V(0)); }
+  g.stroke();
+  g.fillStyle = '#636B7B'; g.font = '11px Barlow, sans-serif';
+  for (const sc of model.sections) {
+    g.beginPath(); g.moveTo(U(sc.z), 0); g.lineTo(U(sc.z), H); g.stroke();
+    g.fillText(sc.id, U(sc.z) + 3, 12);
+  }
+  g.setLineDash([]);
+  const draw = (segs: Seg[], col: string, w: number) => {
+    g.strokeStyle = col; g.lineWidth = w; g.beginPath();
+    for (const q of segs) { g.moveTo(U(q[0]), V(q[1])); g.lineTo(U(q[2]), V(q[3])); }
+    g.stroke();
+  };
+  draw(oml, '#9AA1AD', 1.2);
+  draw(iml, '#2C3345', 2);
+  draw(fr, '#2C6AA6', 1.4);
+  draw(iaSeg, '#B7791F', 1.6);
+  const c = closest([...fr, ...iaSeg], iml);
+  if (c) { g.strokeStyle = c.d < P.Clearance_Min ? '#C21A32' : '#1E7F4F'; g.lineWidth = 2; g.beginPath(); g.arc(U(c.u), V(c.v), 9, 0, Math.PI * 2); g.stroke(); }
+  g.fillStyle = '#636B7B'; g.fillText(axis === 'x' ? 'Side profile, nose to the right' : 'Plan view, nose to the right', 6, H - 6);
+  $('zinfo').textContent = !iml.length
+    ? 'This plane misses the nose.'
+    : c ? `Closest approach in this plane ${fmt(c.d)} mm at Z ${fmt(c.u, 0)}. Grey line is the outer skin.` : 'No frame or IA in this plane. Grey line is the outer skin.';
+}
+
+document.querySelectorAll<HTMLButtonElement>('[data-axis]').forEach((b) => b.addEventListener('click', () => {
+  inspAxis = b.dataset.axis as 'z' | Axis;
+  document.querySelectorAll<HTMLButtonElement>('[data-axis]').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+  updateInspector();
+}));
+$('bhjump').addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest('[data-k]') as HTMLElement | null;
+  if (!b) return;
+  if (inspAxis === 'x') inspX = +b.dataset.k!; else if (inspAxis === 'y') inspY = +b.dataset.k!;
+  updateInspector();
+});
+$('zs').addEventListener('input', (e) => {
+  const v = +(e.target as HTMLInputElement).value;
+  if (inspAxis === 'z') inspZ = v; else if (inspAxis === 'x') inspX = v; else inspY = v;
+  updateInspector();
+});
 new ResizeObserver(() => updateInspector()).observe(cv);
 
 // ---------- view controls ----------

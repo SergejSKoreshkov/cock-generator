@@ -180,6 +180,14 @@ export class Viewer {
     }
   }
 
+  showSegs(pts: V3[]) {
+    if (this.zMarker) { this.scene.remove(this.zMarker); this.zMarker.geometry.dispose(); this.zMarker = undefined; }
+    if (!pts.length) return;
+    const g = new THREE.BufferGeometry().setFromPoints(pts.map((q) => new THREE.Vector3(q[0], q[1], q[2])));
+    this.zMarker = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x1f4e79 })) as unknown as THREE.LineLoop;
+    this.scene.add(this.zMarker);
+  }
+
   showZ(poly: [number, number][] | null, z: number) {
     if (this.zMarker) { this.scene.remove(this.zMarker); this.zMarker.geometry.dispose(); this.zMarker = undefined; }
     if (!poly) return;
