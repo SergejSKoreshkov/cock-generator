@@ -178,7 +178,7 @@ export class LbmSim {
       device.queue.writeBuffer(b, 0, init);
       this.f.push(b);
     }
-    const fl = mk(s.flags.byteLength, S | CD); device.queue.writeBuffer(fl, 0, s.flags);
+    const fl = mk(s.flags.byteLength, S | CD); device.queue.writeBuffer(fl, 0, s.flags as Uint32Array<ArrayBuffer>);
     this.partial = mk(wgx * wgy * 12, S | CS); this.partialRead = mk(wgx * wgy * 12, MR | CD);
     this.sliceBuf = mk(s.nx * s.nz * 4, S | CS); this.sliceRead = mk(s.nx * s.nz * 4, MR | CD);
     this.uni = mk(48, BU.UNIFORM | CD);
