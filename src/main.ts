@@ -7,6 +7,7 @@ import { fitAll, fitSection, signedDist, Spot, validate, Validation } from './va
 import { paramsJson, stepFile, stlBinary } from './export';
 import { makeZip } from './zip';
 import { vbaMacro } from './vba';
+import { initTunnel } from './cfd/tunnelui';
 import { Viewer } from './viewer';
 import { Axis, closest, Seg, sliceGrid, sliceMeshAxis } from './slice';
 import type { V3 } from './geom';
@@ -207,18 +208,18 @@ document.addEventListener('click', (e) => {
 });
 
 // ---------- results tabs ----------
-function showTab(id: 'checks' | 'spots' | 'export') {
-  for (const k of ['checks', 'spots', 'export']) {
+function showTab(id: 'checks' | 'spots' | 'tunnel' | 'export') {
+  for (const k of ['checks', 'spots', 'tunnel', 'export']) {
     $(`t-${k}`).setAttribute('aria-selected', String(k === id));
     $(`p-${k}`).hidden = k !== id;
   }
 }
-for (const k of ['checks', 'spots', 'export'] as const) $(`t-${k}`).addEventListener('click', () => showTab(k));
+for (const k of ['checks', 'spots', 'tunnel', 'export'] as const) $(`t-${k}`).addEventListener('click', () => showTab(k));
 $('t-checks').parentElement!.addEventListener('keydown', (e) => {
-  const order = ['checks', 'spots', 'export'] as const;
+  const order = ['checks', 'spots', 'tunnel', 'export'] as const;
   const cur = order.findIndex((k) => $(`t-${k}`).getAttribute('aria-selected') === 'true');
   if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-  const nx = order[(cur + (e.key === 'ArrowRight' ? 1 : 2)) % 3];
+  const nx = order[(cur + (e.key === 'ArrowRight' ? 1 : order.length - 1)) % order.length];
   showTab(nx); $(`t-${nx}`).focus();
 });
 
@@ -438,6 +439,20 @@ $('copymacro').addEventListener('click', async () => {
 $('dlmacro').addEventListener('click', () => save(`nose_cone_macro_${stamp()}.txt`, vbaMacro(model, P, frame.name)));
 $('copyjson').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(paramsJson(P, frame.name)); toast('Parameters copied'); } catch { toast('Clipboard not available'); }
+});
+
+// ---------- wind tunnel ----------
+initTunnel({
+  getModel: () => model,
+  getParams: () => P,
+  checksPass: (p) => {
+    const m = buildModel(p), v = validate(m, p, slices);
+    return v.intersections === 0 && (!v.radiusMin || v.radiusMin.r >= p.Nose_Min_R_OML);
+  },
+  toast: (m) => toast(m),
+  saveZip: (name, files) => save(name, makeZip(files)),
+  stepFile: (m) => stepFile(m),
+  paramsJson: (p) => paramsJson(p, frame.name),
 });
 
 // ---------- toast ----------

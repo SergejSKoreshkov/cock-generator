@@ -16,6 +16,7 @@
    LAYOUT: desktop = fixed shell, panes scroll independently, nothing floats; <1100px = stacked flow. */
 :root{color-scheme:light;--paper:#FAF7F2;--panel:#FFFFFF;--band:#ECE8E0;--ink:#2C3345;--ink2:#4C5466;--mute:#636B7B;--rule:#E3DED5;--rule2:#CFC9BE;--navy:#323C5F;--navy2:#2F333F;--act:#323C5F;--acthov:#414D78;--actbg:#EEF0F6;--link:#3F51A3;--ok:#1E7F4F;--warn:#94600F;--bad:#C21A32;--r:14px;--z-overlay:2;--z-toast:50;--z-skip:60}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 @media (pointer:fine){html{overscroll-behavior:none}}
 button,input,select{font:inherit;color:inherit;touch-action:manipulation}
@@ -117,7 +118,7 @@ input[type=range]{width:100%;accent-color:var(--navy);min-height:28px;margin:0}
 .muted{color:var(--mute);font-size:13px;margin:0}
 /* results tabs */
 .rtabs{display:flex;padding:3px;gap:3px;border-radius:999px;background:var(--band)}
-.rtabs button{flex:1;min-height:34px;padding:0 12px;border:0;border-radius:999px;background:transparent;font-weight:600;cursor:pointer;font-size:14px;transition:background-color .15s}
+.rtabs button{flex:1;min-height:34px;padding:0 6px;border:0;border-radius:999px;background:transparent;font-weight:600;cursor:pointer;font-size:14px;transition:background-color .15s}
 .rtabs button[aria-selected=true]{background:var(--navy);color:#fff}.rtabs button:hover:not([aria-selected=true]){background:#fff}
 .rtabs .cnt{font-variant-numeric:tabular-nums;opacity:.8;margin-left:4px}
 .rpanel{padding:12px 16px}
@@ -136,6 +137,27 @@ input[type=range]{width:100%;accent-color:var(--navy);min-height:28px;margin:0}
 .ex.primary{background:var(--navy);border-color:var(--navy);color:#fff}.ex.primary small{color:#D3D8EA}.ex.primary:hover{background:var(--acthov)}
 .ex b{display:block;font-size:15px}.ex small{display:block;font-size:13px;color:var(--mute)}
 .ex svg{flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round}
+.wt .muted{margin:0 0 8px}.wt-about{margin:0 0 8px}.wt-about summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ink2);min-height:28px}
+.wt-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:6px}
+.wt-f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+.wt-f select{min-height:38px;border:1px solid var(--rule2);border-radius:10px;background:#fff;color:var(--ink);padding:0 8px;font-size:14px}
+.wt-f .pin input{width:100%}
+.wt-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wt-row .btn{font-size:14px;padding:0 8px}
+.wt-track{height:6px;border-radius:99px;background:var(--band);overflow:hidden;margin:10px 0 6px}#wt-bar{height:100%;width:0;background:var(--navy);transition:width .2s}
+#wt-flow{width:100%;display:block;border-radius:8px;border:1px solid var(--rule);image-rendering:pixelated;margin:8px 0 4px;background:#1a1d2e}
+#wt-stop{margin-bottom:4px}
+.wt-table{width:100%;border-collapse:collapse;font-size:13px;margin:10px 0 6px;font-variant-numeric:tabular-nums}
+.wt-table th{font-weight:600;text-align:left;color:var(--mute);font-size:12px;padding:4px 4px;border-bottom:1px solid var(--rule)}
+.wt-table td{padding:6px 4px;border-bottom:1px solid var(--rule);vertical-align:top}
+.wt-table td small{display:block;color:var(--mute);font-size:11px}
+.wt-table .n{text-align:right;white-space:nowrap}
+.wt-table .good{color:var(--ok);font-weight:600}.wt-table .bad{color:var(--bad);font-weight:600}.wt-table .mute,.mute{color:var(--mute)}
+.wt-table tr.div td{color:var(--bad)}
+.tag{font-size:11px;background:var(--band);border-radius:99px;padding:1px 7px}
+.wt-h{font-size:15px;margin:14px 0 4px}
+.grow2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--rule)}
+.grow2 small{display:block;font-size:11.5px;color:var(--mute)}
+#wt-verdict{margin-top:10px;font-weight:500;font-size:13.5px}
 .spnote{display:flex;align-items:center;gap:10px;margin-top:6px;padding:10px 12px;border-radius:12px;background:var(--band);color:var(--ink2);font-size:13px;text-decoration:none}
 .spnote b{color:var(--ink)}.spnote:hover{background:#E4DFD5}
 #toast{position:fixed;z-index:var(--z-toast);left:50%;bottom:18px;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;max-width:90vw}
@@ -219,11 +241,49 @@ input[type=range]{width:100%;accent-color:var(--navy);min-height:28px;margin:0}
     <div class="phead"><div class="rtabs" role="tablist" aria-label="Results" style="width:100%">
       <button role="tab" id="t-checks" aria-controls="p-checks" aria-selected="true">Checks</button>
       <button role="tab" id="t-spots" aria-controls="p-spots" aria-selected="false">Spots<span class="cnt" id="spotcnt"></span></button>
+      <button role="tab" id="t-tunnel" aria-controls="p-tunnel" aria-selected="false">Tunnel</button>
       <button role="tab" id="t-export" aria-controls="p-export" aria-selected="false">Export</button>
     </div></div>
     <div class="pscroll">
       <section class="rpanel" role="tabpanel" id="p-checks" aria-labelledby="t-checks"><div id="verdict" class="verdict warn"><span id="vstate">Checking…</span></div><div id="checks"></div><p class="muted num" id="stats"></p></section>
       <section class="rpanel" role="tabpanel" id="p-spots" aria-labelledby="t-spots" hidden><p class="muted">Closest points between the inner surface and the frame or IA. Click one to inspect it.</p><div id="spots"></div></section>
+      <section class="rpanel wt" role="tabpanel" id="p-tunnel" aria-labelledby="t-tunnel" hidden>
+        <p class="muted">Lattice Boltzmann wind tunnel on your GPU: half-model with symmetry plane, moving ground and a 1 m generic body behind the hoop. Use it to rank shapes against a baseline, not for absolute drag.</p>
+        <details class="wt-about"><summary>How far to trust it</summary><p class="muted">Regularised D3Q19 with Smagorinsky LES (Cs 0.3), bounce-back walls without a wall model, open far field. The GPU kernel matches a CPU reference to 5·10⁻⁶. Forces are correct at low Reynolds numbers (sphere, cube). At Re ≈ 10⁶ accuracy depends on resolution: run the Ahmed check and the ranking gate at Fine before trusting a ranking. Small deltas below twice the noise floor mean nothing.</p></details>
+        <div class="wt-grid">
+          <label class="wt-f"><span>Resolution</span><select id="wt-res" name="res"><option value="quick">Quick, 25 mm</option><option value="standard" selected>Standard, 16 mm</option><option value="fine">Fine, 12 mm</option></select></label>
+          <label class="wt-f"><span>Air speed</span><span class="pin"><input id="wt-speed" name="speed" type="number" inputmode="decimal" value="25" min="5" max="60" step="1" autocomplete="off"><span class="unit">m/s</span></span></label>
+        </div>
+        <p class="muted num" id="wt-est"></p>
+        <div class="stack">
+          <button class="ex primary" id="wt-run" data-wt="run"><span><b>Run Current Shape</b><small>3 flow-throughs, forces averaged over the last 1.2</small></span></button>
+          <div class="wt-row">
+            <button class="btn" id="wt-baseline" data-wt="baseline" disabled>Set as Baseline</button>
+            <button class="btn" id="wt-noise" data-wt="noise" disabled>Noise Test</button>
+          </div>
+          <div class="wt-row">
+            <button class="btn" id="wt-rank" data-wt="rank">Run Ranking Set (6)</button>
+            <button class="btn" id="wt-ahmed" data-wt="ahmed">Ahmed Check</button>
+          </div>
+        </div>
+        <div id="wt-prog" hidden>
+          <div class="wt-track"><div id="wt-bar"></div></div>
+          <p class="muted num" id="wt-status" role="status" aria-live="polite"></p>
+          <button class="btn" id="wt-stop" hidden>Stop</button>
+          <canvas id="wt-flow" aria-label="Air speed on the symmetry plane: dark is slow, light is free stream, orange is faster than free stream"></canvas>
+          <p class="muted">Symmetry plane, flow left to right. Dark is slow air, light is free stream, orange is faster.</p>
+        </div>
+        <table class="wt-table"><thead><tr><th>Case</th><th class="n">CdA m²</th><th class="n">Drag N</th><th class="n">Down&shy;force N</th><th class="n">Δ CdA</th></tr></thead><tbody id="wt-rows"></tbody></table>
+        <p class="muted num" id="wt-noiseinfo"></p>
+        <p class="muted num" id="wt-ahmedinfo"></p>
+        <div id="wt-gatebox" hidden>
+          <h3 class="wt-h">Ranking gate</h3>
+          <p class="muted">Run the 6 variants in SolidWorks Flow Simulation (same speed, moving ground, 1 m body behind the cut) and enter their drag. The browser tunnel is trustworthy for ranking only if this passes.</p>
+          <button class="btn small needs-dl" id="wt-export">Download Variants for SolidWorks</button>
+          <div id="wt-gate"></div>
+          <div id="wt-verdict" class="verdict warn">Enter the SolidWorks drag for every variant.</div>
+        </div>
+      </section>
       <section class="rpanel" role="tabpanel" id="p-export" aria-labelledby="t-export" hidden>
         <div class="stack">
           <button class="ex primary needs-dl" id="dlzip"><span><b>Download Bundle</b><small>STEP, STL, SolidWorks macro and parameters in one .zip</small></span><svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8m-3-3 3 3 3-3M3 13h10"/></svg></button>
