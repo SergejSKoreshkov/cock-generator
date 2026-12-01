@@ -43,8 +43,9 @@ const NAMES: Record<string, string> = {
 const nameOf = (key: string) => NAMES[key] ?? NAMES[key.replace(/^BH\d_/, '')] ?? key;
 function row(key: string, _label: string, unit: string, help: string, step: number) {
   const lab = `<span class="plab"><b>${esc(nameOf(key))}</b><span class="id" translate="no">${esc(key)}</span></span>`;
-  if (key === 'Top_Dome') return `<label class="prow" title="${esc(help)}" for="in-Top_Dome">${lab}<span class="pin"><select data-k="Top_Dome" id="in-Top_Dome" name="Top_Dome"><option value="1">Smooth dome</option><option value="0">Through bulkheads</option></select></span></label>`;
-  return `<label class="prow" id="row-${key}" title="${esc(help)}" for="in-${key}">${lab}<span class="pin"><input type="number" inputmode="decimal" step="${step}" data-k="${key}" id="in-${key}" name="${key}" autocomplete="off" spellcheck="false"><span class="unit">${esc(unit)}</span></span><span class="drv" hidden></span></label>`;
+  const hp = `<span class="help">${esc(help)}</span>`;
+  if (key === 'Top_Dome') return `<label class="prow" for="in-Top_Dome">${lab}<span class="pin"><select data-k="Top_Dome" id="in-Top_Dome" name="Top_Dome"><option value="1">Smooth dome</option><option value="0">Through bulkheads</option></select></span>${hp}</label>`;
+  return `<label class="prow" id="row-${key}" for="in-${key}">${lab}<span class="pin"><input type="number" inputmode="decimal" step="${step}" data-k="${key}" id="in-${key}" name="${key}" autocomplete="off" spellcheck="false"><span class="unit">${esc(unit)}</span></span><span class="drv" hidden></span>${hp}</label>`;
 }
 function renderParams() {
   const groups: Record<string, string> = {};
@@ -74,6 +75,7 @@ function syncInputs() {
     el.disabled = driven;
     const rowEl = el.closest('label');
     rowEl?.classList.toggle('driven', driven);
+    rowEl?.removeAttribute('title');
     const note = rowEl?.querySelector('.drv') as HTMLElement | null;
     if (note) { note.hidden = !driven; note.textContent = domeTop ? 'Set by the dome top guide' : driven ? 'Set by the floor height' : ''; }
     const shown = domeTop ? model.domeTop(P[d.key.replace('_Y_Top', '_Z')]) : driven ? P.Floor_Y : P[d.key];
@@ -189,11 +191,28 @@ function renderValidation() {
   $('spots').innerHTML = v.spots.length
     ? v.spots.map((s: Spot) => `<button class="spot" data-z="${s.z}"><span>Z ${fmt(s.z, 0)}</span><span>${s.src}</span><span class="${s.d < 0 ? 'neg' : ''}">${fmt(s.d)} mm</span></button>`).join('')
     : '<p class="muted">Nothing within 2 mm of the minimum clearance.</p>';
+  $('spotcnt').textContent = v.spots.length ? ` ${v.spots.length}` : '';
   $('stats').textContent = `Tip at Z ${fmt(model.zTipOml, 0)}, cap ${fmt(model.L + P.Wall_Thickness, 0)} mm long.`;
 }
 document.addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest('[data-z]') as HTMLElement | null;
-  if (b && b.dataset.z) { inspZ = +b.dataset.z; updateInspector(); $('insp').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+  if (b && b.dataset.z) { inspZ = +b.dataset.z; updateInspector(); $('insp').scrollIntoView({ block: 'nearest' }); }
+});
+
+// ---------- results tabs ----------
+function showTab(id: 'checks' | 'spots' | 'export') {
+  for (const k of ['checks', 'spots', 'export']) {
+    $(`t-${k}`).setAttribute('aria-selected', String(k === id));
+    $(`p-${k}`).hidden = k !== id;
+  }
+}
+for (const k of ['checks', 'spots', 'export'] as const) $(`t-${k}`).addEventListener('click', () => showTab(k));
+$('t-checks').parentElement!.addEventListener('keydown', (e) => {
+  const order = ['checks', 'spots', 'export'] as const;
+  const cur = order.findIndex((k) => $(`t-${k}`).getAttribute('aria-selected') === 'true');
+  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+  const nx = order[(cur + (e.key === 'ArrowRight' ? 1 : 2)) % 3];
+  showTab(nx); $(`t-${nx}`).focus();
 });
 
 // ---------- section inspector (2D) ----------

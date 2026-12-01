@@ -33,7 +33,7 @@ export class Viewer {
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0x8d97a3, 1.7));
     const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(900, 1400, 2200); this.scene.add(key);
     const rim = new THREE.DirectionalLight(0x9fb8ff, 0.6); rim.position.set(-1500, 600, -800); this.scene.add(rim);
-    const grid = new THREE.GridHelper(4000, 40, 0xaab4bf, 0xc9d1d9); grid.position.set(0, 0, 700); this.scene.add(grid);
+    const grid = new THREE.GridHelper(4000, 40, 0xb9b2a5, 0xd8d2c7); grid.position.set(0, 0, 700); this.scene.add(grid);
     this.scene.add(this.sections, this.spots, this.guides);
     new ResizeObserver(() => this.resize()).observe(host);
     this.resize();

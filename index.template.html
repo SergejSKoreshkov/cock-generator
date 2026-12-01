@@ -9,245 +9,237 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-/* VOICE: a CAD workbench for one carbon part — calm, exact, legible.
-   IDEA: SolidWorks-style property manager + viewport, finished with an engineering-drawing title block.
-   PICTURE: the graphite nose over the steel frame in a light CAD viewport, clearance-coloured.
-   COLOUR and TYPE: drafting paper, ink, graphite part, blueprint-blue actions; Barlow (DIN-like) + Plex Mono for variable names.
-   LAYOUT: property manager | viewport + section strip | checks; status bar always shows the key numbers. */
-:root{color-scheme:light;--paper:#EEF1F4;--panel:#FFFFFF;--ink:#15202B;--ink2:#4A5866;--mute:#5F6B78;--rule:#D3DAE1;--rule2:#B9C3CD;--act:#1F4E79;--act2:#2C6AA6;--actbg:#E6EEF6;--ok:#1E7F4F;--warn:#9A6514;--bad:#C8102E;--brand:#2F3A5E}
+/* VOICE: engineering workbench first; sponsor's visual language (Company Registry AI) as the shell.
+   IDEA: a CAD app shell — property manager, viewport with docked section inspector, results tabs.
+   PICTURE: graphite nose over the steel frame in a warm-light viewport, finished with a drawing title block.
+   COLOUR and TYPE: sponsor paper #FAF7F2, navy pill nav, ink #2C3345, beige band; Barlow + Plex Mono for variables.
+   LAYOUT: desktop = fixed shell, panes scroll independently, nothing floats; <1100px = stacked flow. */
+:root{color-scheme:light;--paper:#FAF7F2;--panel:#FFFFFF;--band:#ECE8E0;--ink:#2C3345;--ink2:#4C5466;--mute:#636B7B;--rule:#E3DED5;--rule2:#CFC9BE;--navy:#323C5F;--navy2:#2F333F;--act:#323C5F;--acthov:#414D78;--actbg:#EEF0F6;--link:#3F51A3;--ok:#1E7F4F;--warn:#94600F;--bad:#C21A32;--r:14px;--z-overlay:2;--z-toast:50;--z-skip:60}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 @media (pointer:fine){html{overscroll-behavior:none}}
 button,input,select{font:inherit;color:inherit;touch-action:manipulation}
 code,.id{font-family:'IBM Plex Mono',ui-monospace,monospace}
 .num{font-variant-numeric:tabular-nums}
-h1,h2,h3{margin:0;text-wrap:balance}
-:focus-visible{outline:2px solid var(--act2);outline-offset:2px}
-.skip{position:absolute;left:8px;top:-60px;background:var(--act);color:#fff;padding:10px 14px;border-radius:6px;z-index:20}.skip:focus{top:8px}
-/* title bar */
-.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--rule)}
+h1,h2{margin:0;text-wrap:balance}
+:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.skip{position:absolute;left:12px;top:-60px;z-index:var(--z-skip);background:var(--navy);color:#fff;padding:10px 14px;border-radius:999px}.skip:focus{top:12px}
+/* ---------- shell ---------- */
+.shell{display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:10px;padding:12px;min-height:100dvh}
+/* navy pill header (sponsor nav language) */
+.nav{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:8px 10px 8px 20px;border-radius:28px;background:linear-gradient(100deg,var(--navy),var(--navy2));color:#fff;box-shadow:0 6px 18px rgba(44,51,69,.18)}
 .brand{display:flex;align-items:center;gap:10px;margin-right:auto}
 .brand h1{font-size:18px;font-weight:700;letter-spacing:-.005em}
-.brand p{margin:0;font-size:13px;color:var(--mute)}
-.seg{display:inline-flex;border:1px solid var(--rule2);border-radius:8px;overflow:hidden;background:var(--panel)}
-.seg button{min-height:40px;padding:0 14px;border:0;background:transparent;cursor:pointer;font-weight:500;transition:background-color .15s,color .15s}
-.seg button+button{border-left:1px solid var(--rule2)}
-.seg button[aria-pressed=true]{background:var(--act);color:#fff}
-.seg button:hover:not([aria-pressed=true]){background:var(--actbg)}
-.seg-l{font-size:13px;color:var(--mute);margin-right:6px}
-.btn{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--rule2);background:var(--panel);cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:8px;transition:background-color .15s,border-color .15s}
-.btn:hover{background:var(--actbg);border-color:var(--act2)}
-.btn.primary{background:var(--act);border-color:var(--act);color:#fff}.btn.primary:hover{background:var(--act2)}
-.btn[disabled]{opacity:.45;cursor:default;background:var(--panel)}
+.pills{display:inline-flex;padding:3px;border-radius:999px;background:rgba(255,255,255,.12)}
+.pills button{min-height:36px;padding:0 16px;border:0;border-radius:999px;background:transparent;color:#E4E7F1;cursor:pointer;font-weight:600;transition:background-color .15s,color .15s}
+.pills button[aria-pressed=true]{background:#fff;color:var(--ink)}
+.pills button:hover:not([aria-pressed=true]){background:rgba(255,255,255,.14)}
+.nbtn{min-height:40px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:transparent;color:#fff;cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:8px;transition:background-color .15s,border-color .15s}
+.nbtn:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.5)}
+.nbtn.primary{background:#fff;color:var(--ink);border-color:#fff}.nbtn.primary:hover{background:#ECEEF5}
+.nbtn[disabled]{opacity:.4;cursor:default;background:transparent}
 .file{position:relative;overflow:hidden}.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
-.sp-chip{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:4px 14px;border-radius:8px;background:var(--brand);color:#D6DBEC;text-decoration:none;font-size:12px;transition:background-color .15s}
-.sp-chip:hover{background:#3B4875}.sp-chip img{height:22px;width:auto;display:block}
-/* status bar */
-.status{display:flex;flex-wrap:wrap;gap:0;background:var(--ink);color:#E9EEF3;font-size:13px}
-.status div{display:flex;flex-direction:column;padding:8px 18px;border-right:1px solid #2A3846}
-.status span{color:#9FB0C0;font-size:12px}
-.status b{font:600 17px 'Barlow Semi Condensed',Barlow,sans-serif;font-variant-numeric:tabular-nums}
-.status b.ok{color:#7FD7A8}.status b.warn{color:#F2C46B}.status b.bad{color:#FF8A98}
-.status .frame{margin-left:auto;border-right:0;border-left:1px solid #2A3846}
-/* workbench */
-main{display:grid;grid-template-columns:330px minmax(0,1fr) 310px;gap:12px;padding:12px;align-items:start}
-.panel{background:var(--panel);border:1px solid var(--rule);border-radius:10px}
-.pm{max-height:calc(100vh - 150px);overflow:auto;position:sticky;top:12px;overscroll-behavior:contain}
-.pm-head{padding:12px 14px;border-bottom:1px solid var(--rule)}
-.pm-head h2{font-size:15px}.pm-head p{margin:2px 0 0;font-size:13px;color:var(--mute)}
-.pgroup{border-bottom:1px solid var(--rule)}.pgroup:last-child{border-bottom:0}
-.pgroup summary{cursor:pointer;list-style:none;padding:11px 14px;font-weight:600;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+.sponsor{display:inline-flex;align-items:center;gap:10px;min-height:40px;padding:0 14px 0 16px;border-left:1px solid rgba(255,255,255,.22);color:#C9CFE4;text-decoration:none;font-size:12px}
+.sponsor img{height:24px;width:auto;display:block}.sponsor:hover img{opacity:.85}
+/* status strip */
+.status{display:flex;flex-wrap:wrap;align-items:stretch;border-radius:var(--r);background:var(--band);overflow:hidden}
+.status div{display:flex;flex-direction:column;justify-content:center;padding:7px 18px;border-right:1px solid #DBD5CA}
+.status span{color:var(--mute);font-size:12px}
+.status b{font:600 17px 'Barlow Semi Condensed',Barlow,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.status b.ok{color:var(--ok)}.status b.warn{color:var(--warn)}.status b.bad{color:var(--bad)}
+.status .grow{margin-left:auto;border-left:1px solid #DBD5CA}
+.status .grow b{font-size:14px;font-family:'IBM Plex Mono',monospace;font-weight:500}
+/* workbench: three panes */
+.work{display:grid;grid-template-columns:330px minmax(0,1fr) 330px;gap:10px;min-height:0}
+.pane{background:var(--panel);border:1px solid var(--rule);border-radius:var(--r);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.phead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px;border-bottom:1px solid var(--rule)}
+.phead h2{font-size:16px}
+.phead p{margin:0;font-size:12px;color:var(--mute)}
+.pscroll{overflow:auto;overscroll-behavior:contain;min-height:0;flex:1}
+/* parameters */
+.pgroup{border-bottom:1px solid var(--rule)}
+.pgroup summary{cursor:pointer;list-style:none;padding:11px 16px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
 .pgroup summary::-webkit-details-marker{display:none}
 .pgroup summary::after{content:'';width:8px;height:8px;border-right:2px solid var(--ink2);border-bottom:2px solid var(--ink2);transform:rotate(-45deg);transition:transform .15s}
 .pgroup[open] summary::after{transform:rotate(45deg)}
-.pbody{padding:0 14px 12px}
-.prow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 10px;padding:6px 0;cursor:text}
+.pgroup summary:hover{background:#FCFBF8}
+.pbody{padding:0 16px 12px}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 10px;padding:5px 0}
 .plab{display:flex;flex-direction:column;line-height:1.2}
 .plab b{font-weight:500;font-size:14px}
 .plab .id{font-size:11px;color:var(--mute);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pin{display:flex;align-items:center;border:1px solid var(--rule2);border-radius:7px;background:#FBFCFD;transition:border-color .15s}
-.pin:focus-within{border-color:var(--act2);box-shadow:0 0 0 3px rgba(44,106,166,.18)}
-.pin input{width:76px;min-height:36px;border:0;background:transparent;padding:4px 4px 4px 8px;font:500 15px 'Barlow Semi Condensed',Barlow,sans-serif;font-variant-numeric:tabular-nums;text-align:right;outline:none}
-.pin .unit{font-size:12px;color:var(--mute);padding-right:8px;width:28px}
-.pin select{min-height:36px;border:0;background:#FBFCFD;color:var(--ink);padding:0 8px;font-size:14px;outline:none;border-radius:7px}
-.prow.driven .pin{background:#F1F3F5;border-style:dashed}.prow.driven input{color:var(--mute)}
-.drv{grid-column:1/-1;font-size:12px;color:var(--mute);margin-top:-2px}
-.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border:1px solid var(--rule2);border-radius:8px;overflow:hidden;margin:2px 0 8px}
-.tab{min-height:38px;border:0;background:var(--panel);font-weight:600;cursor:pointer;transition:background-color .15s,color .15s}
-.tab+.tab{border-left:1px solid var(--rule2)}
-.tab[aria-pressed=true]{background:var(--act);color:#fff}.tab:hover:not([aria-pressed=true]){background:var(--actbg)}
-.small{min-height:36px;font-size:14px;width:100%;justify-content:center;margin-top:8px}
-.ghelp{font-size:13px;color:var(--ink2);margin:6px 0 2px;line-height:1.5}
-.ghelp i{font-style:normal;font-weight:600}
+.pin{display:flex;align-items:center;border:1px solid var(--rule2);border-radius:10px;background:#fff;transition:border-color .15s,box-shadow .15s}
+.pin:focus-within{border-color:var(--navy);box-shadow:0 0 0 3px rgba(50,60,95,.15)}
+.pin input{width:78px;min-height:36px;border:0;background:transparent;padding:4px 4px 4px 10px;font:500 15px 'Barlow Semi Condensed',Barlow,sans-serif;font-variant-numeric:tabular-nums;text-align:right;outline:none}
+.pin .unit{font-size:12px;color:var(--mute);padding-right:10px;width:30px}
+.pin select{min-height:36px;border:0;background:#fff;color:var(--ink);padding:0 10px;font-size:14px;outline:none;border-radius:10px}
+.help{grid-column:1/-1;font-size:12.5px;color:var(--ink2);display:none;padding:2px 0 4px}
+.prow:focus-within .help{display:block}
+.prow.driven .pin{background:#F5F3EE;border-style:dashed}.prow.driven input{color:var(--mute)}
+.drv{grid-column:1/-1;font-size:12px;color:var(--mute)}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:3px;gap:3px;border-radius:999px;background:var(--band);margin:2px 0 8px}
+.tab{min-height:34px;border:0;border-radius:999px;background:transparent;font-weight:600;cursor:pointer;transition:background-color .15s}
+.tab[aria-pressed=true]{background:var(--navy);color:#fff}.tab:hover:not([aria-pressed=true]){background:#fff}
+.btn{min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--rule2);background:#fff;cursor:pointer;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background-color .15s,border-color .15s}
+.btn:hover{background:var(--actbg);border-color:var(--navy)}
+.small{width:100%;margin-top:8px;font-size:14px}
+.ghelp{font-size:13px;color:var(--ink2);margin:6px 0 2px;line-height:1.5}.ghelp i{font-style:normal;font-weight:600}
 .k-top{color:#0E6E86}.k-floor{color:#4C7A10}.k-side{color:#6D3FC0}
-/* viewport */
-.center{display:flex;flex-direction:column;gap:12px}
-.vp{overflow:hidden}
-.vbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-bottom:1px solid var(--rule)}
-.vbar .seg button{min-height:36px;padding:0 12px;font-size:14px}
-.toggles{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px}
-.toggles label{display:inline-flex;align-items:center;gap:6px;cursor:pointer;min-height:36px}
-.toggles input{accent-color:var(--act);width:16px;height:16px}
-#viewport{position:relative;height:min(64vh,640px);min-height:360px;touch-action:none;background:linear-gradient(#FBFCFD,#DCE2E8)}
-.legend{position:absolute;left:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:6px 12px;max-width:52%;font-size:12px;color:var(--ink2);background:rgba(255,255,255,.85);border:1px solid var(--rule);padding:6px 10px;border-radius:7px;pointer-events:none}
-.legend i{display:inline-block;width:12px;height:8px;border-radius:2px;margin-right:5px;vertical-align:middle}
-/* title block: the drawing-sheet signature */
-.tblock{position:absolute;right:10px;bottom:10px;display:grid;grid-template-columns:auto auto;border:1.5px solid var(--ink);background:#fff;font-size:12px;color:var(--ink)}
-.tblock div{padding:4px 8px;border-right:1px solid var(--ink);border-bottom:1px solid var(--ink)}
+/* center: viewport + docked inspector */
+.center{display:grid;grid-template-rows:auto minmax(0,1fr) 250px;padding:0}
+.vbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-bottom:1px solid var(--rule)}
+.seg{display:inline-flex;padding:3px;gap:3px;border-radius:999px;background:var(--band)}
+.seg button{min-height:32px;padding:0 14px;border:0;border-radius:999px;background:transparent;cursor:pointer;font-weight:600;font-size:14px;transition:background-color .15s}
+.seg button[aria-pressed=true]{background:var(--navy);color:#fff}.seg button:hover:not([aria-pressed=true]){background:#fff}
+.toggles{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:14px}
+.toggles label{display:inline-flex;align-items:center;gap:6px;cursor:pointer;min-height:32px}
+.toggles input{accent-color:var(--navy);width:16px;height:16px}
+#viewport{position:relative;min-height:0;touch-action:none;background:radial-gradient(120% 90% at 50% 20%,#FFFFFF,#E9E5DD)}
+#viewport canvas{display:block}
+.legend{position:absolute;z-index:var(--z-overlay);left:10px;top:10px;display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--ink2);background:rgba(255,255,255,.9);border:1px solid var(--rule);padding:7px 10px;border-radius:10px;pointer-events:none}
+.legend i{display:inline-block;width:12px;height:8px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.tblock{position:absolute;z-index:var(--z-overlay);right:10px;bottom:10px;display:grid;grid-template-columns:auto auto;border:1.5px solid var(--ink);background:#fff;font-size:12px}
+.tblock div{padding:3px 8px;border-right:1px solid var(--ink);border-bottom:1px solid var(--ink)}
 .tblock div:nth-child(2n){border-right:0}
-.tblock .k{color:var(--mute)}
-.tblock .v{font-weight:600}
-.tblock a{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 8px;background:var(--brand);color:#D6DBEC;text-decoration:none;font-size:11px}
-.tblock a img{height:22px;width:auto;display:block}
-.tblock a:hover{background:#3B4875}
-/* inspector */
-#insp{padding:12px 14px}
-.ihead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
-.ihead h2,.rail h2{font-size:15px}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{min-height:34px;padding:0 12px;border-radius:7px;border:1px solid var(--rule2);background:var(--panel);font-size:14px;cursor:pointer;font-variant-numeric:tabular-nums;transition:background-color .15s,border-color .15s}
-.chip:hover{background:var(--actbg);border-color:var(--act2)}
-.irow{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:14px;margin-top:10px;align-items:center}
-#inspc{width:100%;height:280px;display:block;background:#F7F9FB;border:1px solid var(--rule);border-radius:8px}
-#zv{font:600 28px 'Barlow Semi Condensed',Barlow,sans-serif;font-variant-numeric:tabular-nums}
-#zinfo{font-size:14px;color:var(--ink2);font-variant-numeric:tabular-nums}
-input[type=range]{width:100%;accent-color:var(--act);min-height:36px}
-.muted{color:var(--mute);font-size:13px;margin:6px 0 0}
-/* rail */
-.rail{display:flex;flex-direction:column;gap:12px}
-.rcard{padding:14px}
-.verdict{display:flex;align-items:center;gap:10px;margin:8px 0 4px;padding:10px 12px;border-radius:8px;font-weight:600}
+.tblock .k{color:var(--mute)}.tblock .v{font-weight:600}
+.tblock a{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 8px;background:var(--navy);color:#C9CFE4;text-decoration:none;font-size:11px}
+.tblock a img{height:20px;width:auto;display:block}
+.insp{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:14px;padding:10px 12px;border-top:1px solid var(--rule);min-height:0}
+#inspc{width:100%;height:100%;min-height:0;display:block;background:#FCFBF8;border:1px solid var(--rule);border-radius:10px}
+.ictl{display:flex;flex-direction:column;gap:6px;min-height:0}
+.ictl h2{font-size:15px}
+#zv{font:600 26px 'Barlow Semi Condensed',Barlow,sans-serif;font-variant-numeric:tabular-nums;line-height:1}
+#zinfo{font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--navy);min-height:28px;margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{min-height:30px;padding:0 10px;border-radius:999px;border:1px solid var(--rule2);background:#fff;font-size:13px;cursor:pointer;font-variant-numeric:tabular-nums;transition:background-color .15s,border-color .15s}
+.chip:hover{background:var(--actbg);border-color:var(--navy)}
+.muted{color:var(--mute);font-size:13px;margin:0}
+/* results tabs */
+.rtabs{display:flex;padding:3px;gap:3px;border-radius:999px;background:var(--band)}
+.rtabs button{flex:1;min-height:34px;padding:0 12px;border:0;border-radius:999px;background:transparent;font-weight:600;cursor:pointer;font-size:14px;transition:background-color .15s}
+.rtabs button[aria-selected=true]{background:var(--navy);color:#fff}.rtabs button:hover:not([aria-selected=true]){background:#fff}
+.rtabs .cnt{font-variant-numeric:tabular-nums;opacity:.8;margin-left:4px}
+.rpanel{padding:12px 16px}
+.verdict{display:flex;align-items:center;gap:10px;margin:0 0 6px;padding:10px 12px;border-radius:10px;font-weight:600}
 .verdict.ok{background:#E8F4EE;color:var(--ok)}.verdict.warn{background:#FBF2E1;color:var(--warn)}.verdict.fail{background:#FBE7EA;color:var(--bad)}
-.verdict svg{flex:none}
 .chk{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--rule);width:100%;text-align:left;background:none;border-left:0;border-right:0;border-bottom:0}
-.chk.link{cursor:pointer}.chk.link:hover .ct{color:var(--act)}
+.chk.link{cursor:pointer}.chk.link:hover .ct{color:var(--link)}
 .ct{display:block;font-weight:500;font-size:14px}.cd{display:block;font-size:13px;color:var(--mute);margin-top:1px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .ic{width:16px;height:16px;flex:none;margin-top:3px;fill:none;stroke-width:2.2;stroke-linecap:round}
 .ic.ok{stroke:var(--ok)}.ic.warn{stroke:var(--warn)}.ic.fail{stroke:var(--bad)}
-.spot{display:grid;grid-template-columns:1fr auto auto;gap:10px;width:100%;min-height:38px;align-items:center;padding:0 10px;margin-top:6px;border-radius:7px;border:1px solid var(--rule);background:#FBFCFD;font-size:14px;cursor:pointer;text-align:left;font-variant-numeric:tabular-nums;transition:border-color .15s}
-.spot:hover{border-color:var(--act2)}.spot .neg{color:var(--bad);font-weight:600}
-.stack{display:flex;flex-direction:column;gap:8px;margin-top:8px}
-.ex{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 12px;border-radius:8px;border:1px solid var(--rule2);background:var(--panel);cursor:pointer;text-align:left;transition:background-color .15s,border-color .15s}
-.ex:hover{background:var(--actbg);border-color:var(--act2)}
-.ex.primary{background:var(--act);border-color:var(--act);color:#fff}.ex.primary small{color:#D5E3F1}.ex.primary:hover{background:var(--act2)}
+.spot{display:grid;grid-template-columns:1fr auto auto;gap:10px;width:100%;min-height:38px;align-items:center;padding:0 12px;margin-top:6px;border-radius:10px;border:1px solid var(--rule);background:#fff;font-size:14px;cursor:pointer;text-align:left;font-variant-numeric:tabular-nums;transition:border-color .15s}
+.spot:hover{border-color:var(--navy)}.spot .neg{color:var(--bad);font-weight:600}
+.stack{display:flex;flex-direction:column;gap:8px}
+.ex{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 14px;border-radius:12px;border:1px solid var(--rule2);background:#fff;cursor:pointer;text-align:left;transition:background-color .15s,border-color .15s}
+.ex:hover{background:var(--actbg);border-color:var(--navy)}
+.ex.primary{background:var(--navy);border-color:var(--navy);color:#fff}.ex.primary small{color:#D3D8EA}.ex.primary:hover{background:var(--acthov)}
 .ex b{display:block;font-size:15px}.ex small{display:block;font-size:13px;color:var(--mute)}
 .ex svg{flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round}
-.sp-card{display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:10px;background:var(--brand);color:#fff;text-decoration:none;transition:background-color .15s}
-.sp-card:hover{background:#3B4875}
-.sp-card .k{font-size:12px;color:#C9CFE4}.sp-card img{width:210px;max-width:100%;height:auto}
-.sp-card b{font-size:17px}.sp-card .d{font-size:14px;color:#DFE3F1}
-.sp-tags{display:flex;flex-wrap:wrap;gap:6px}.sp-tags span{font-size:12px;padding:3px 9px;border-radius:6px;background:rgba(255,255,255,.14)}
-.sp-cta{align-self:flex-start;padding:8px 14px;border-radius:7px;background:#fff;color:var(--brand);font-weight:600;font-size:14px}
-footer{padding:16px 12px 26px}
-.sp-band{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 28px;max-width:1240px;margin:0 auto;padding:20px 24px;border-radius:12px;background:var(--brand);color:#fff;text-decoration:none}
-.sp-band:hover{background:#3B4875}
-.sp-band .l{display:flex;flex-direction:column;gap:6px}.sp-band .l span{font-size:12px;color:#C9CFE4}.sp-band img{width:260px;max-width:100%;height:auto}
-.sp-band .m{display:flex;flex-direction:column;gap:2px;flex:1 1 320px;font-size:15px;color:#DFE3F1}.sp-band .m b{font-size:20px;color:#fff}
-#toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:10px 14px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;max-width:90vw}
+.spnote{display:flex;align-items:center;gap:10px;margin-top:6px;padding:10px 12px;border-radius:12px;background:var(--band);color:var(--ink2);font-size:13px;text-decoration:none}
+.spnote b{color:var(--ink)}.spnote:hover{background:#E4DFD5}
+#toast{position:fixed;z-index:var(--z-toast);left:50%;bottom:18px;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;max-width:90vw}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-@media (max-width:1220px){main{grid-template-columns:310px minmax(0,1fr)}.rail{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}}
-@media (max-width:820px){main{grid-template-columns:minmax(0,1fr);padding:8px;gap:8px}.center{order:-1}.pm{position:static;max-height:none}.irow{grid-template-columns:minmax(0,1fr)}#viewport{height:58vh;min-height:300px}
-.bar{gap:8px;padding:8px 10px}.brand{width:100%}.brand p{display:none}.brand h1{font-size:17px}.bar .btn,.seg button{min-height:40px;padding:0 11px;font-size:14px}.seg-l{display:none}.sp-chip{order:9;width:100%;justify-content:center}
-.status{flex-wrap:nowrap;overflow-x:auto}.status div{padding:6px 12px;flex:none}.status b{font-size:15px}.status .frame,.status .frame+div{display:none}
-.toggles{gap:2px 10px;font-size:13px}.legend{display:none}.tblock{transform:scale(.8);transform-origin:bottom right}}
+/* desktop: fixed shell, panes scroll */
+@media (min-width:1100px) and (min-height:680px){html,body{height:100%;overflow:hidden}.shell{height:100dvh;min-height:0}}
+@media (max-width:1380px) and (min-width:1100px){.work{grid-template-columns:300px minmax(0,1fr) 300px}.status div{padding:7px 12px}}
+/* stacked flow */
+@media (max-width:1099px),(max-height:679px){
+.work{grid-template-columns:minmax(0,1fr);gap:10px}
+.center{order:-1;grid-template-rows:auto 58vh auto}
+.pane{overflow:visible}.pscroll{overflow:visible}
+.insp{grid-template-columns:minmax(0,1fr) 240px}#inspc{height:240px}
+.status .grow{margin-left:0}}
+@media (max-width:760px){.shell{padding:8px;gap:8px}.nav{border-radius:22px;padding:10px 12px}.brand{width:100%}.nav .nbtn,.pills button{min-height:38px;padding:0 12px;font-size:14px}.sponsor{border-left:0;padding:0;width:100%;justify-content:center;border-top:1px solid rgba(255,255,255,.22);padding-top:8px}
+.insp{grid-template-columns:minmax(0,1fr)}.status{flex-wrap:nowrap;overflow-x:auto}.status div{flex:none;padding:6px 12px}.status .grow{display:none}.legend{display:none}.tblock{transform:scale(.8);transform-origin:bottom right}.toggles{font-size:13px}}
 </style>
 </head>
 <body>
 <a class="skip" href="#viewport">Skip to 3D view</a>
-<header class="bar">
+<div class="shell">
+<header class="nav">
   <div class="brand">
-    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="M3 24C9 10 20 8 31 15v5C20 22 10 25 3 24Z" fill="#4A525B"/><path d="M3 24C9 10 20 8 31 15" fill="none" stroke="#15202B" stroke-width="1.5"/></svg>
-    <div><h1>Nose Cone Generator</h1><p>Formula Student bodywork, built over your frame</p></div>
+    <svg width="30" height="30" viewBox="0 0 34 34" aria-hidden="true"><path d="M3 24C9 10 20 8 31 15v5C20 22 10 25 3 24Z" fill="#fff" opacity=".9"/></svg>
+    <h1>Nose Cone Generator</h1>
   </div>
-  <div role="group" aria-label="Shape preset"><span class="seg-l">Shape</span><span class="seg"><button data-preset="ref" aria-pressed="true">Reference</button><button data-preset="tight" aria-pressed="false">Tight</button></span></div>
-  <label class="btn file">Import Frame STL<input type="file" id="frameFile" name="frame" accept=".stl,.STL"></label>
-  <button class="btn" id="undo" disabled>Undo</button>
-  <button class="btn" id="reset">Reset</button>
-  <button class="btn primary" id="fitall">Fit to Frame</button>
-  <a class="sp-chip" href="https://companyregistry.ai/" target="_blank" rel="noopener" aria-label="Sponsored by Company Registry AI (opens companyregistry.ai)"><span>Sponsored by</span><img src="__CR_LOGO__" alt="Company Registry AI" width="120" height="22"></a>
+  <div class="pills" role="group" aria-label="Shape preset"><button data-preset="ref" aria-pressed="true">Reference</button><button data-preset="tight" aria-pressed="false">Tight</button></div>
+  <label class="nbtn file">Import Frame STL<input type="file" id="frameFile" name="frame" accept=".stl,.STL"></label>
+  <button class="nbtn" id="undo" disabled>Undo</button>
+  <button class="nbtn" id="reset">Reset</button>
+  <button class="nbtn primary" id="fitall">Fit to Frame</button>
+  <a class="sponsor" href="https://companyregistry.ai/" target="_blank" rel="noopener" aria-label="Sponsored by Company Registry AI (opens companyregistry.ai)"><span>Sponsored by</span><img src="__CR_LOGO__" alt="Company Registry AI" width="130" height="24"></a>
 </header>
 <div class="status" role="status" aria-live="polite" aria-label="Key results">
   <div><span>Status</span><b id="sb-state">Checking…</b></div>
-  <div><span>Min clearance, frame</span><b id="sb-clear" class="num">–</b></div>
-  <div><span>Min clearance, IA</span><b id="sb-ia" class="num">–</b></div>
-  <div><span>Nose radius (OML)</span><b id="sb-r" class="num">–</b></div>
-  <div><span>Nose length</span><b id="sb-len" class="num">–</b></div>
-  <div class="frame"><span>Frame</span><b id="framename" translate="no">frame</b></div>
-  <div><span>Alignment</span><b id="framealign">Y = 0 is ground</b></div>
+  <div><span>Clearance to frame</span><b id="sb-clear">–</b></div>
+  <div><span>Clearance to IA</span><b id="sb-ia">–</b></div>
+  <div><span>Nose radius</span><b id="sb-r">–</b></div>
+  <div><span>Nose length</span><b id="sb-len">–</b></div>
+  <div class="grow"><span id="framealign">Frame, Y = 0 is ground</span><b id="framename" translate="no">frame</b></div>
 </div>
-<main>
-  <aside class="panel pm" aria-labelledby="pm-title">
-    <div class="pm-head"><h2 id="pm-title">Parameters</h2><p>Names under each field are the SolidWorks Global Variables.</p></div>
-    <div id="params"></div>
+<main class="work">
+  <aside class="pane" aria-labelledby="pm-title">
+    <div class="phead"><div><h2 id="pm-title">Parameters</h2><p>SolidWorks variable names under each field</p></div></div>
+    <div class="pscroll" id="params"></div>
   </aside>
-  <section class="center" aria-label="Model">
-    <div class="panel vp">
-      <div class="vbar">
-        <span class="seg" role="group" aria-label="View"><button data-view="iso" aria-pressed="true">Iso</button><button data-view="side" aria-pressed="false">Side</button><button data-view="top" aria-pressed="false">Top</button><button data-view="front" aria-pressed="false">Front</button></span>
-        <div class="toggles">
-          <label><input type="checkbox" id="opt-guides" name="guides">Guides</label>
-          <label><input type="checkbox" id="opt-frame" name="frameVis">Frame</label>
-          <label><input type="checkbox" id="opt-heat" name="heat">Clearance colours</label>
-          <label><input type="checkbox" id="opt-iml" name="iml">Inner surface</label>
-          <label><input type="checkbox" id="opt-xray" name="xray">See-through</label>
-        </div>
-      </div>
-      <div id="viewport" tabindex="-1" aria-label="3D view of the nose cone over the frame. Drag to orbit, scroll to zoom.">
-        <div class="legend" aria-hidden="true"><span><i style="background:#E4572E"></i>Below minimum</span><span><i style="background:#F2A541"></i>Tight</span><span><i style="background:#3A86FF"></i>Close</span><span><i style="background:#8E9AA6"></i>Frame</span><span><i style="background:#0E6E86"></i>Top guide</span><span><i style="background:#4C7A10"></i>Floor guide</span><span><i style="background:#6D3FC0"></i>Side guides</span></div>
-        <div class="tblock" aria-label="Drawing title block">
-          <div class="k">Part</div><div class="v">FS nose cone</div>
-          <div class="k">Units</div><div class="v">mm, +Z forward</div>
-          <div class="k">Wall</div><div class="v num" id="tb-wall">2 mm carbon</div>
-          <a href="https://companyregistry.ai/" target="_blank" rel="noopener" aria-label="Sponsored by Company Registry AI"><span>Sponsored by</span><img src="__CR_LOGO__" alt="Company Registry AI" width="120" height="22"></a>
-        </div>
+  <section class="pane center" aria-label="Model">
+    <div class="vbar">
+      <span class="seg" role="group" aria-label="View"><button data-view="iso" aria-pressed="true">Iso</button><button data-view="side" aria-pressed="false">Side</button><button data-view="top" aria-pressed="false">Top</button><button data-view="front" aria-pressed="false">Front</button></span>
+      <div class="toggles">
+        <label><input type="checkbox" id="opt-guides" name="guides">Guides</label>
+        <label><input type="checkbox" id="opt-frame" name="frameVis">Frame</label>
+        <label><input type="checkbox" id="opt-heat" name="heat">Clearance colours</label>
+        <label><input type="checkbox" id="opt-iml" name="iml">Inner surface</label>
+        <label><input type="checkbox" id="opt-xray" name="xray">See-through</label>
       </div>
     </div>
-    <div class="panel" id="insp">
-      <div class="ihead"><h2>Section Inspector</h2><div class="chips" id="bhjump"></div></div>
-      <div class="irow">
-        <canvas id="inspc" aria-label="Cross-section at the inspected Z: inner surface outline, frame tubes and impact attenuator"></canvas>
-        <div>
-          <div id="zv">Z –</div>
-          <label class="muted" for="zs">Position along the car</label>
-          <input type="range" id="zs" name="z" step="1">
-          <div id="zinfo"></div>
-          <p class="muted">Click a check or tight spot to jump to it.</p>
-        </div>
+    <div id="viewport" tabindex="-1" aria-label="3D view of the nose cone over the frame. Drag to orbit, scroll to zoom.">
+      <div class="legend" aria-hidden="true"><span><i style="background:#E4572E"></i>Below minimum</span><span><i style="background:#F2A541"></i>Tight</span><span><i style="background:#3A86FF"></i>Close</span><span><i style="background:#0E6E86"></i>Top guide</span><span><i style="background:#4C7A10"></i>Floor guide</span><span><i style="background:#6D3FC0"></i>Side guides</span></div>
+      <div class="tblock" aria-label="Drawing title block">
+        <div class="k">Part</div><div class="v">FS nose cone</div>
+        <div class="k">Units</div><div class="v">mm, +Z forward</div>
+        <div class="k">Wall</div><div class="v num" id="tb-wall">2 mm carbon</div>
+        <a href="https://companyregistry.ai/" target="_blank" rel="noopener" aria-label="Sponsored by Company Registry AI"><span>Sponsored by</span><img src="__CR_LOGO__" alt="Company Registry AI" width="110" height="20"></a>
+      </div>
+    </div>
+    <div class="insp" id="insp">
+      <canvas id="inspc" aria-label="Cross-section at the inspected Z: inner surface outline, frame tubes and impact attenuator"></canvas>
+      <div class="ictl">
+        <h2>Section Inspector</h2>
+        <div id="zv">Z –</div>
+        <label class="muted" for="zs">Position along the car</label>
+        <input type="range" id="zs" name="z" step="1">
+        <div id="zinfo"></div>
+        <div class="chips" id="bhjump"></div>
       </div>
     </div>
   </section>
-  <aside class="rail" aria-label="Results">
-    <section class="panel rcard"><h2>Checks</h2><div id="verdict" class="verdict warn"><span id="vstate">Checking…</span></div><div id="checks"></div><p class="muted num" id="stats"></p></section>
-    <section class="panel rcard"><h2>Tight Spots</h2><div id="spots"></div></section>
-    <section class="panel rcard"><h2>Export</h2>
-      <div class="stack">
-        <button class="ex primary needs-dl" id="dlzip"><span><b>Download Bundle</b><small>STEP, STL, SolidWorks macro and parameters in one .zip</small></span><svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8m-3-3 3 3 3-3M3 13h10"/></svg></button>
-        <button class="ex" id="copymacro"><span><b>Copy SolidWorks Macro</b><small>Variables, planes, sections, guides. Untested in SolidWorks</small></span><svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8" height="9" rx="1.5"/><path d="M3 11V3.5A1.5 1.5 0 0 1 4.5 2H10"/></svg></button>
-        <button class="ex needs-dl" id="dlmacro"><span><b>Download Macro</b><small>.txt, rename to .bas</small></span><svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8m-3-3 3 3 3-3M3 13h10"/></svg></button>
-        <button class="ex needs-dl" id="dljson"><span><b>Download Parameters</b><small>.json to version or share</small></span><svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8m-3-3 3 3 3-3M3 13h10"/></svg></button>
-        <button class="ex" id="copyjson"><span><b>Copy Parameters</b><small>JSON to the clipboard</small></span><svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8" height="9" rx="1.5"/><path d="M3 11V3.5A1.5 1.5 0 0 1 4.5 2H10"/></svg></button>
-        <label class="ex file"><span><b>Import Parameters</b><small>Load a .json saved earlier</small></span><svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10V2m-3 3 3-3 3 3M3 13h10"/></svg><input type="file" id="jsonFile" name="params" accept=".json,application/json"></label>
-        <p class="muted" id="dlnote" hidden>Downloads aren’t available in this view. Copy the parameters or macro instead, or open the page on claude.ai.</p>
-      </div>
-    </section>
-    <a class="sp-card" href="https://companyregistry.ai/" target="_blank" rel="noopener">
-      <span class="k">Sponsored by</span>
-      <img src="__CR_LOGO__" alt="Company Registry AI" width="210" height="39">
-      <b>Free Baltic company data</b>
-      <span class="d">Search company data yourself, or ask their AI to research it for you.</span>
-      <span class="sp-tags"><span>Chat</span><span>Deep Research</span><span>Coverage</span></span>
-      <span class="sp-cta">Visit companyregistry.ai</span>
-    </a>
+  <aside class="pane" aria-label="Results">
+    <div class="phead"><div class="rtabs" role="tablist" aria-label="Results" style="width:100%">
+      <button role="tab" id="t-checks" aria-controls="p-checks" aria-selected="true">Checks</button>
+      <button role="tab" id="t-spots" aria-controls="p-spots" aria-selected="false">Spots<span class="cnt" id="spotcnt"></span></button>
+      <button role="tab" id="t-export" aria-controls="p-export" aria-selected="false">Export</button>
+    </div></div>
+    <div class="pscroll">
+      <section class="rpanel" role="tabpanel" id="p-checks" aria-labelledby="t-checks"><div id="verdict" class="verdict warn"><span id="vstate">Checking…</span></div><div id="checks"></div><p class="muted num" id="stats"></p></section>
+      <section class="rpanel" role="tabpanel" id="p-spots" aria-labelledby="t-spots" hidden><p class="muted">Closest points between the inner surface and the frame or IA. Click one to inspect it.</p><div id="spots"></div></section>
+      <section class="rpanel" role="tabpanel" id="p-export" aria-labelledby="t-export" hidden>
+        <div class="stack">
+          <button class="ex primary needs-dl" id="dlzip"><span><b>Download Bundle</b><small>STEP, STL, SolidWorks macro and parameters in one .zip</small></span><svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8m-3-3 3 3 3-3M3 13h10"/></svg></button>
+          <button class="ex" id="copymacro"><span><b>Copy SolidWorks Macro</b><small>Variables, planes, sections, guides. Untested in SolidWorks</small></span><svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8" height="9" rx="1.5"/><path d="M3 11V3.5A1.5 1.5 0 0 1 4.5 2H10"/></svg></button>
+          <button class="ex needs-dl" id="dlmacro"><span><b>Download Macro</b><small>.txt, rename to .bas</small></span><svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8m-3-3 3 3 3-3M3 13h10"/></svg></button>
+          <button class="ex needs-dl" id="dljson"><span><b>Download Parameters</b><small>.json to version or share</small></span><svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8m-3-3 3 3 3-3M3 13h10"/></svg></button>
+          <button class="ex" id="copyjson"><span><b>Copy Parameters</b><small>JSON to the clipboard</small></span><svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8" height="9" rx="1.5"/><path d="M3 11V3.5A1.5 1.5 0 0 1 4.5 2H10"/></svg></button>
+          <label class="ex file"><span><b>Import Parameters</b><small>Load a .json saved earlier</small></span><svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10V2m-3 3 3-3 3 3M3 13h10"/></svg><input type="file" id="jsonFile" name="params" accept=".json,application/json"></label>
+          <p class="muted" id="dlnote" hidden>Downloads aren’t available in this view. Copy the parameters or macro instead, or open the page on claude.ai.</p>
+          <a class="spnote" href="https://companyregistry.ai/" target="_blank" rel="noopener"><span><b>Company Registry AI</b> sponsors this tool. Free Baltic company data.</span></a>
+        </div>
+      </section>
+    </div>
   </aside>
 </main>
-<footer>
-  <a class="sp-band" href="https://companyregistry.ai/" target="_blank" rel="noopener">
-    <span class="l"><span>This tool is sponsored by</span><img src="__CR_LOGO__" alt="Company Registry AI" width="260" height="48"></span>
-    <span class="m"><b>Free Baltic company data</b><span>Search company data yourself, or let their AI do the research.</span></span>
-    <span class="sp-cta">Visit companyregistry.ai</span>
-  </a>
-</footer>
+</div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>/*BUNDLE*/</script>
 </body>

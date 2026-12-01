@@ -43,7 +43,9 @@ Open `dist/index.html` in a browser. No server is needed.
 
 ## Deploy
 
-`.github/workflows/pages.yml` builds the page and publishes it to GitHub Pages on every push to `main`. One-time setup: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+GitHub Pages serves the site from **main → /docs** (Settings → Pages → Deploy from a branch). `.github/workflows/docs.yml` rebuilds `docs/index.html` on every push to `main` and commits it when it changes, so the page always matches the source. To rebuild by hand: `npm run build && cp dist/index.html dist/.nojekyll docs/`.
+
+Site: https://sergejskoreshkov.github.io/cock-generator/
 
 ## Known limits
 
