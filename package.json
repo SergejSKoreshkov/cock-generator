@@ -1,0 +1,21 @@
+{
+  "name": "cock-generator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Parametric Formula Student nose cone generator: browser-only TypeScript + three.js",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc --noEmit",
+    "fit-defaults": "esbuild tools/gen_defaults.ts --bundle --platform=node --outfile=.cache/gen_defaults.cjs --log-level=warning && node .cache/gen_defaults.cjs"
+  },
+  "dependencies": {
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/three": "^0.170.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.6.0"
+  }
+}

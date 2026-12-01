@@ -1,0 +1,52 @@
+# Nose Cone Generator
+
+A parametric Formula Student nose cone generator that runs entirely in the browser (TypeScript + three.js). It builds the carbon nose from the Front Hoop to the nose tip over the team's tubular frame, checks it against the frame and the impact attenuator, and exports CAD files.
+
+Sponsored by [Company Registry AI](https://companyregistry.ai/).
+
+## Features
+
+- **Geometry:** 4 bulkhead sections with fixed topology, a monotone loft (no overshoot), a superellipse nose cap and a 2 mm outward offset (IML → OML). The body is an exact mirror about X = 0.
+- **Guide curves:** a top guide (smooth dome or through the bulkheads), a flat floor from the hoop to the front bulkhead that then curves up to the tip, and two side guides per side.
+- **Fit to Frame:** sizes every bulkhead and the guides to wrap the frame with the target clearance, then corrects the loft between stations.
+- **Checks:** clearance to the frame and to the IA, intersections, the forward-facing nose radius (default ≥ 38 mm OML), symmetry, floor flatness, tight spots and the section inspector.
+- **Exports** (one .zip):
+  - STEP AP214 with OML + IML B-spline surfaces
+  - STL (OML and IML)
+  - a SolidWorks VBA macro: Global Variables, equation-driven planes, half-sections and guides
+  - parameters JSON
+- **Shape presets:** *Reference* (dome top + broad duckbill) and *Tight* (hugs the frame).
+
+Coordinates are those of the frame: +Z forward, Y up from the ground, X lateral, in millimetres. The default frame is `04.00.0.9004.5_Frame_ASS_9_11_2026`, embedded in `src/frame_data.ts` and cropped to the nose zone. Use **Import Frame STL** to load another frame version. It is aligned automatically on the 200 × 100 × 200 mm IA block.
+
+## Develop
+
+```bash
+npm install
+npm run typecheck
+npm run build          # -> dist/index.html (single self-contained file)
+npm run fit-defaults   # re-run Fit to Frame on the embedded frame -> src/defaults_fit.ts
+```
+
+Open `dist/index.html` in a browser. No server is needed.
+
+| File | Role |
+|---|---|
+| `src/params.ts` | Parameter schema (names match the SolidWorks Global Variables) |
+| `src/geom.ts` | Sections, loft, nose cap, guides, OML offset |
+| `src/frame.ts` | Frame mesh, STL import, IA alignment, slicing |
+| `src/validate.ts` | Clearance and radius checks, Fit to Frame |
+| `src/export.ts` | STL and STEP writers (B-spline interpolation) |
+| `src/vba.ts` | SolidWorks macro generator |
+| `src/viewer.ts` | three.js viewport |
+| `src/main.ts` | UI |
+
+## Deploy
+
+`.github/workflows/pages.yml` builds the page and publishes it to GitHub Pages on every push to `main`. One-time setup: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+
+## Known limits
+
+- The SolidWorks macro is v0 and untested in SolidWorks. It builds the skeleton (variables, planes, sections, guides). The Boundary Surface, Mirror, Knit and Thicken steps are listed in its header.
+- The STEP holds reference surfaces, not a solid; thicken it in CAD.
+- The monotone loft is G1 (tangent), not G2, between bulkheads.

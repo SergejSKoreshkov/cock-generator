@@ -1,0 +1,10 @@
+import { defaultParams } from '../src/params';
+import { buildModel } from '../src/geom';
+import { embeddedFrame, sliceMesh } from '../src/frame';
+import { fitAll } from '../src/validate';
+import { writeFileSync } from 'fs';
+const sl = sliceMesh(embeddedFrame('f'));
+const r = fitAll(defaultParams(), sl, buildModel);
+const p = Object.fromEntries(Object.entries(r.p).map(([k,v])=>[k, Math.round(v*2)/2]));
+writeFileSync('src/defaults_fit.ts', `// Generated: defaultParams() + fitAll() on the embedded 9 Nov frame.\nexport const FITTED_DEFAULTS: Record<string, number> = ${JSON.stringify(p)};\n`);
+console.log(r.iterations, r.ok);
