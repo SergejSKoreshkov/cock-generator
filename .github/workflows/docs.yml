@@ -1,0 +1,45 @@
+name: Build page into /docs
+
+# GitHub Pages serves this repo from main:/docs ("Deploy from a branch").
+# On every push to main this workflow rebuilds docs/index.html and commits it if it changed.
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'docs/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: docs
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+      - name: Copy build into docs/
+        run: |
+          mkdir -p docs
+          cp dist/index.html dist/.nojekyll docs/
+      - name: Commit docs/ if changed
+        run: |
+          if git diff --quiet -- docs && [ -z "$(git ls-files --others --exclude-standard docs)" ]; then
+            echo "docs/ unchanged"; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs
+          git commit -m "Build docs/ from ${GITHUB_SHA::7}"
+          git push
